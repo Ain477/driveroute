@@ -34,7 +34,7 @@ const READY_PATH = "/api/openapi.json";
 /**
  * Durable Object that owns one Django container. It starts the container on first use and forwards requests to it.
  */
-export class FuelRouter extends DurableObject<Env> {
+export class DriveRouteContainer extends DurableObject<Env> {
   private starting: Promise<void> | null = null;
   // True only after the app has answered on its readiness path. A running
   // container that has not answered yet must not receive traffic.
@@ -134,12 +134,12 @@ export class FuelRouter extends DurableObject<Env> {
 }
 
 /**
- * Worker entry point. Every request goes to one FuelRouter Durable Object (named "default"),
+ * Worker entry point. Every request goes to one DriveRouteContainer Durable Object (named "default"),
  * which owns the single container instance.
  */
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const id = env.FUEL_ROUTER.idFromName("default");
-    return env.FUEL_ROUTER.get(id).fetch(request);
+    const id = env.DRIVE_ROUTE.idFromName("default");
+    return env.DRIVE_ROUTE.get(id).fetch(request);
   },
 } satisfies ExportedHandler<Env>;
