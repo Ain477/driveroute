@@ -5,7 +5,8 @@
 #   0. Trust Cloudflare's outbound-interception CA, when the platform provides it.
 #   1. Collect static files (the map and docs scripts) for WhiteNoise to serve.
 #   2. Apply database migrations (creates db.sqlite3 on first start).
-#   3. Load the committed geocoded station file. This takes a few seconds and needs no network.
+#   3. Load the station file named by STATIONS_CSV (default: the synthetic sample in data/).
+#      This takes a few seconds and needs no network.
 #   4. Replace this shell with gunicorn (exec), so gunicorn receives stop signals directly.
 #
 # `set -e` makes the script stop at the first failing step.
@@ -21,7 +22,8 @@ fi
 
 python manage.py collectstatic --noinput
 python manage.py migrate --noinput
-python manage.py load_stations data/stations_geocoded.csv --geocoded
+# STATIONS_CSV selects the station file. Production sets it to the real export, which is supplied at runtime.
+python manage.py load_stations "${STATIONS_CSV:-data/stations_sample.csv}" --geocoded
 
 # Two sync workers, 60-second request timeout (the route call can take a few seconds),
 # access log to stdout so the logs show each request.

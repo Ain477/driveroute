@@ -22,3 +22,5 @@ fuel/static/fuel/app
 worker-configuration.d.ts
 node_modules
 staticfiles
+# Real station export. Keep it out of the image; production supplies it at runtime (see STATIONS_CSV).
+data/stations_geocoded.csv

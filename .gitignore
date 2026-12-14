@@ -16,3 +16,5 @@ fuel/static/fuel/app/
 .ruff_cache/
 .pytest_cache/
 coverage/
+# Real station export (licensed price data). Never commit it; use data/stations_sample.csv instead.
+data/stations_geocoded.csv

@@ -34,7 +34,7 @@ pip install -r requirements.txt
 echo "ORS_API_KEY=your_key_here" > .env
 
 python manage.py migrate
-python manage.py load_stations data/stations_geocoded.csv --geocoded
+python manage.py load_stations data/stations_sample.csv --geocoded
 python manage.py runserver
 ```
 
@@ -197,6 +197,7 @@ Settings come from environment variables, with defaults for local development. S
 | `DJANGO_SECRET_KEY` | Yes, when deployed | a dev-only value | Django, Worker secret | Django secret key. Use a long random value in any shared or deployed environment |
 | `DJANGO_DEBUG` | No | `1` | Django | Set to `0` in production |
 | `DJANGO_ALLOWED_HOSTS` | No | `localhost,127.0.0.1,[::1],testserver` | Django | Comma-separated hosts. The container uses `*`, because only the Worker reaches it |
+| `STATIONS_CSV` | No | `data/stations_sample.csv` | Entrypoint | Geocoded station file the container loads at start. Production sets this to the real export (see [Data](#data)) |
 
 **Where each file is read**
 
@@ -230,20 +231,32 @@ Routing uses OpenRouteService. Census batch geocoding and the Census place gazet
 
 ## Data
 
-- **Source:** `fuel-prices-for-be-assessment.csv` (OPIS retail fuel prices, 8,151 rows).
+The repo ships **synthetic sample data**, not the real station list. The real data is OPIS fuel price data, which must not be published without a licence.
+
+- **Sample file:** [`data/stations_sample.csv`](data/stations_sample.csv) has 5,739 stations. Each row keeps the real city, state, coordinates and geocode source, so routing behaves like the real data. Names (`Sample Stop 0001`), addresses, OPIS IDs and prices are generated, so the file contains no operator names and no licensed prices.
+- **How it is made:** [`scripts/make_sample_stations.py`](scripts/make_sample_stations.py) reads a private copy of the real export and writes the sample. The seed is fixed, so the output is the same every time. Run `python scripts/make_sample_stations.py` to regenerate it.
+- **Production:** the deployed container loads the real export. It is never committed and never copied into the image (both [`.gitignore`](.gitignore) and [`.dockerignore`](.dockerignore) exclude `data/stations_geocoded.csv`). Production sets `STATIONS_CSV` to the file's path inside the container. If `STATIONS_CSV` is not set, the container loads the sample.
+
+Load a file with `load_stations`. The file must have the header `opis_id,name,address,city,state,price,lat,lng,geocode_source`:
+
+```bash
+python manage.py load_stations data/stations_sample.csv --geocoded   # the sample (default)
+python manage.py load_stations path/to/your_export.csv --geocoded    # your own geocoded export
+```
+
+**How the real export was built** (for maintainers with the raw OPIS CSV, `fuel-prices-for-be-assessment.csv`, 8,151 rows; the raw file is not committed):
+
 - **Filtering:** only the 50 states and DC are kept. Canadian provinces are dropped. Duplicate OPIS IDs keep the lowest price. Result: 6,626 US stations.
 - **Coordinates:** the CSV has none, so they were added in two passes:
   - 526 stations were matched exactly by the Census batch geocoder on their street address.
   - 5,213 were placed at the centroid of their city, from the Census place gazetteer. This is approximate. A station can be several miles from the centre of its city, so its route match and mile marker are approximate too.
   - 887 could not be placed and are excluded from routing.
-- **Committed output:** [`data/stations_geocoded.csv`](data/stations_geocoded.csv) has the 5,739 geocoded stations. `load_stations --geocoded` loads it without network access.
+- **Regenerate** (needs network access; writes the private `data/stations_geocoded.csv`):
 
-To regenerate from the raw CSV (needs network access):
-
-```bash
-python manage.py load_stations path/to/fuel-prices-for-be-assessment.csv
-python manage.py geocode_stations
-```
+  ```bash
+  python manage.py load_stations path/to/fuel-prices-for-be-assessment.csv
+  python manage.py geocode_stations
+  ```
 
 ## Project layout
 
@@ -276,7 +289,8 @@ python manage.py geocode_stations
   - [`vite.config.ts`](frontend/vite.config.ts) and [`tsconfig.json`](frontend/tsconfig.json): build and type settings
   - [`tests/`](fuel/tests/): test suite (pytest and pytest-django)
 - **Data**
-  - [`data/`](data/): committed geocoded station file
+  - [`data/`](data/): synthetic sample station file (`stations_sample.csv`)
+  - [`scripts/`](scripts/): `make_sample_stations.py`, which regenerates the sample
 - **Postman**
   - [`postman/`](postman/): Postman collection
 - **Container and Cloudflare**
@@ -334,7 +348,9 @@ Local development: `npm run dev` (`cf dev`, port 5151) reads secrets from `.dev.
 
 Run `npm run typegen` (`cf workers types`) after changing bindings in [`cloudflare.config.ts`](cloudflare.config.ts). The generated types go to [`.cloudflare/types/`](.cloudflare/types/), which is gitignored.
 
-The image excludes `.env`, `.dev.vars`, the venv, the Worker sources and the SQLite database (see [`.dockerignore`](.dockerignore)).
+The image excludes `.env`, `.dev.vars`, the venv, the Worker sources, the SQLite database and the real station export (see [`.dockerignore`](.dockerignore)).
+
+**Production station data.** The real export is not in the image, so production must supply it at runtime, and set `STATIONS_CSV` to its path inside the container. Until that is done, a deployed container loads the synthetic sample. Locally, you can test the real export by setting `STATIONS_CSV` to its path.
 
 ## Limitations
 
