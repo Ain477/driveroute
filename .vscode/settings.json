@@ -1,0 +1,51 @@
+{
+  "npm.scriptRunner": "pnpm",
+  "editor.defaultFormatter": "oxc.oxc-vscode",
+  "[javascript]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  },
+  "[javascriptreact]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  },
+  "[typescript]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  },
+  "[typescriptreact]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  },
+  "oxc.disableNestedConfig": true,
+  "editor.formatOnSave": true,
+  "editor.formatOnSaveMode": "file",
+  "editor.codeActionsOnSave": {
+    "source.fixAll.oxc": "explicit"
+  },
+  "oxc.fmt.configPath": "./vite.config.ts",
+  "oxc.fmt.disableNestedConfig": true,
+  "editor.wordWrap": "on",
+  "files.exclude": {
+    "staticfiles": true,
+    ".cloudflare": true,
+    ".pytest_*": true,
+    ".ruff_*": true,
+    ".mypy_*": true,
+    ".venv": true,
+    ".context": true,
+    "__pycache__": true,
+    ".mypy_ccache": true,
+    "/.pytest_ccache": true,
+    "**/__pycache__": true,
+    "**/dist": true,
+    "**/node_modules": true,
+    "**/*.tsbuildinfo": true,
+    "*lock*": true,
+    "*.certs*": true,
+    "*.github": true,
+    "*.cursor*": true,
+    "*.agents*": true,
+    "*.superpowers*": true
+  },
+  "files.associations": {
+    "wrangler.json": "jsonc",
+    "*.css": "tailwindcss"
+  }
+}

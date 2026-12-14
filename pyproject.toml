@@ -1,0 +1,39 @@
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+extend-exclude = [".venv", "node_modules", ".cloudflare", "fuel/migrations"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # import order
+    "B",    # bugbear: likely bugs
+    "UP",   # pyupgrade: modern syntax
+    "SIM",  # simplifications
+    "C4",   # comprehension style
+    "RUF",  # ruff-specific checks
+    "PIE",  # misc cleanups
+    "FURB", # modern stdlib idioms
+]
+
+[tool.ruff.lint.per-file-ignores]
+"fuel/tests/*" = ["E501"]  # test fixtures hold long literal data
+
+[tool.ruff.format]
+quote-style = "single"
+
+[tool.mypy]
+python_version = "3.13"
+plugins = ["mypy_django_plugin.main"]
+strict = false
+ignore_missing_imports = true
+exclude = ["fuel/migrations", ".venv", "node_modules", ".cloudflare"]
+
+[[tool.mypy.overrides]]
+module = "config.settings"
+disallow_untyped_defs = false
+
+[tool.django-stubs]
+django_settings_module = "config.settings"
