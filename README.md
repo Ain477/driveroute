@@ -197,7 +197,7 @@ Settings come from environment variables, with defaults for local development. S
 | `DJANGO_SECRET_KEY` | Yes, when deployed | a dev-only value | Django, Worker secret | Django secret key. Use a long random value in any shared or deployed environment |
 | `DJANGO_DEBUG` | No | `1` | Django | Set to `0` in production |
 | `DJANGO_ALLOWED_HOSTS` | No | `localhost,127.0.0.1,[::1],testserver` | Django | Comma-separated hosts. The container uses `*`, because only the Worker reaches it |
-| `STATIONS_CSV` | No | `data/stations_sample.csv` | Entrypoint | Geocoded station file the container loads at start. Production sets this to the real export (see [Data](#data)) |
+| `STATIONS_CSV` | No | The real export if `data/stations_geocoded.csv` exists, otherwise `data/stations_sample.csv` | Entrypoint | Geocoded station file the container loads at start. Set it to override the default (see [Data](#data)) |
 
 **Where each file is read**
 
@@ -235,7 +235,7 @@ The repo ships **synthetic sample data**, not the real station list. The real da
 
 - **Sample file:** [`data/stations_sample.csv`](data/stations_sample.csv) has 5,739 stations. Each row keeps the real city, state, coordinates and geocode source, so routing behaves like the real data. Names (`Sample Stop 0001`), addresses, OPIS IDs and prices are generated, so the file contains no operator names and no licensed prices.
 - **How it is made:** [`scripts/make_sample_stations.py`](scripts/make_sample_stations.py) reads a private copy of the real export and writes the sample. The seed is fixed, so the output is the same every time. Run `python scripts/make_sample_stations.py` to regenerate it.
-- **Production:** the deployed container loads the real export. It is never committed and never copied into the image (both [`.gitignore`](.gitignore) and [`.dockerignore`](.dockerignore) exclude `data/stations_geocoded.csv`). Production sets `STATIONS_CSV` to the file's path inside the container. If `STATIONS_CSV` is not set, the container loads the sample.
+- **Deployment:** the real export is never committed: [`.gitignore`](.gitignore) excludes `data/stations_geocoded.csv`. The image build copies it in when the file exists on the build machine ([`.dockerignore`](.dockerignore) does not exclude it), so deploying from that machine ships the real data. A clone without the file builds with the sample instead.
 
 Load a file with `load_stations`. The file must have the header `opis_id,name,address,city,state,price,lat,lng,geocode_source`:
 
@@ -348,9 +348,9 @@ Local development: `npm run dev` (`cf dev`, port 5151) reads secrets from `.dev.
 
 Run `npm run typegen` (`cf workers types`) after changing bindings in [`cloudflare.config.ts`](cloudflare.config.ts). The generated types go to [`.cloudflare/types/`](.cloudflare/types/), which is gitignored.
 
-The image excludes `.env`, `.dev.vars`, the venv, the Worker sources, the SQLite database and the real station export (see [`.dockerignore`](.dockerignore)).
+The image excludes `.env`, `.dev.vars`, the venv, the Worker sources and the SQLite database (see [`.dockerignore`](.dockerignore)). It includes the real station export when that file exists on the build machine, which is how the deployed container gets real data. The image is stored in your Cloudflare account, so treat it as private.
 
-**Production station data.** The real export is not in the image, so production must supply it at runtime, and set `STATIONS_CSV` to its path inside the container. Until that is done, a deployed container loads the synthetic sample. Locally, you can test the real export by setting `STATIONS_CSV` to its path.
+**Station data in the container.** The entrypoint logs the file it loads (`Loading stations from ...`). Check that line in the container logs to confirm which data is in use.
 
 ## Limitations
 

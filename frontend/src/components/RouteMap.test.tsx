@@ -9,7 +9,7 @@ import { RouteMap } from './RouteMap';
 
 vi.mock('leaflet', () => ({
   default: {
-    divIcon: () => ({}),
+    divIcon: ({ className }: { className: string }) => ({ options: { className } }),
     latLngBounds: (points: unknown) => points,
   },
 }));
@@ -19,8 +19,10 @@ vi.mock('react-leaflet', () => ({
   TileLayer: () => null,
   Polyline: () => null,
   Popup: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
-  CircleMarker: ({ children }: { children?: ReactNode }) => <div data-testid="station-dot">{children}</div>,
-  Marker: ({ children }: { children?: ReactNode }) => <div data-testid="planned-stop">{children}</div>,
+  // Each marker reports which icon it got, so the tests can tell the planned pin from the pump.
+  Marker: ({ children, icon }: { children?: ReactNode; icon?: { options: { className: string } } }) => (
+    <div data-testid={icon?.options.className === 'pump-icon' ? 'pump-marker' : 'planned-stop'}>{children}</div>
+  ),
   useMap: () => ({ fitBounds: vi.fn(), flyTo: vi.fn(), once: vi.fn(), off: vi.fn(), getZoom: () => 10 }),
 }));
 
@@ -35,14 +37,14 @@ describe('RouteMap', () => {
     expect(screen.queryByTestId('planned-stop')).not.toBeInTheDocument();
   });
 
-  it('shows a pin for the chosen station and a dot for the others', () => {
+  it('shows a blue pin for the chosen station and a red pump for the others', () => {
     const plan = makePlan({
       all_stations: [makeStation(), makeStation({ name: 'Pass By Fuels', chosen: false, mile_marker: 300 })],
     });
     renderMap(<RouteMap plan={plan} focus={null} loading={false} />);
 
     expect(screen.getByTestId('planned-stop')).toBeInTheDocument();
-    expect(screen.getByTestId('station-dot')).toBeInTheDocument();
+    expect(screen.getByTestId('pump-marker')).toBeInTheDocument();
     expect(screen.getByText('1. EXTRA MILE TRUCK STOP')).toBeInTheDocument();
     expect(screen.getByText('Pass By Fuels')).toBeInTheDocument();
   });

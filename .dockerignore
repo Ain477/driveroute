@@ -22,5 +22,5 @@ fuel/static/fuel/app
 worker-configuration.d.ts
 node_modules
 staticfiles
-# Real station export. Keep it out of the image; production supplies it at runtime (see STATIONS_CSV).
-data/stations_geocoded.csv
+# data/stations_geocoded.csv (the real export) is deliberately NOT listed here. It is gitignored,
+# so it never enters git, but the image build copies it in when it exists on the build machine.

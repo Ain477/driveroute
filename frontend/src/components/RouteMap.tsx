@@ -1,7 +1,7 @@
 import { Box, CircularProgress, Paper, Typography } from '@mui/material';
 import L, { type LatLngBoundsExpression, type LatLngTuple, type Marker as LeafletMarker } from 'leaflet';
 import { type RefObject, useEffect, useMemo, useRef } from 'react';
-import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from 'react-leaflet';
+import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap } from 'react-leaflet';
 
 import type { FuelStop, Station, TripPlan } from '../types';
 import { StationCard } from './StationCard';
@@ -31,6 +31,25 @@ const fuelIcon = L.divIcon({
   iconSize: [25, 41],
   iconAnchor: [12.5, 41],
   popupAnchor: [0, -34],
+});
+
+/** Small red fuel pump, used for stations that are not part of the plan. */
+const PUMP_SVG = `<svg width="18" height="18" viewBox="0 0 24 24">
+    <rect x="3" y="3" width="11" height="18" rx="2" fill="#d32f2f" stroke="#fff" stroke-width="1"/>
+    <rect x="6" y="6" width="5" height="4" rx="0.5" fill="#fff"/>
+    <path d="M14 9h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-2-2" fill="none" stroke="#d32f2f" stroke-width="1.6" stroke-linecap="round"/>
+    <rect x="2" y="20" width="13" height="2" rx="1" fill="#b71c1c"/>
+  </svg>`;
+
+/** Unplanned pumps are drawn at 70% so they sit behind the planned blue pins. */
+const PUMP_OPACITY = 0.5;
+
+const pumpIcon = L.divIcon({
+  className: 'pump-icon',
+  html: PUMP_SVG,
+  iconSize: [18, 18],
+  iconAnchor: [9, 9],
+  popupAnchor: [0, -9],
 });
 
 /** A request to fly to one planned stop. `nonce` changes on every click, so clicking the same stop again still moves the map. */
@@ -144,7 +163,7 @@ interface StationMarkerProps {
   markers: RefObject<Map<number, LeafletMarker>>;
 }
 
-/** One station on the map: the fuel pin for a planned stop, a grey dot otherwise. */
+/** One station on the map: the blue fuel pin for a planned stop, a small red pump otherwise. */
 function StationMarker({ station, stop, stopIndex, markers }: StationMarkerProps) {
   const popup = (
     <Popup minWidth={240}>
@@ -168,12 +187,8 @@ function StationMarker({ station, stop, stopIndex, markers }: StationMarkerProps
   }
 
   return (
-    <CircleMarker
-      center={[station.lat, station.lng]}
-      radius={4}
-      pathOptions={{ color: '#6b7385', fillColor: '#c3c9d6', fillOpacity: 0.95, weight: 1 }}
-    >
+    <Marker position={[station.lat, station.lng]} icon={pumpIcon} opacity={PUMP_OPACITY}>
       {popup}
-    </CircleMarker>
+    </Marker>
   );
 }
